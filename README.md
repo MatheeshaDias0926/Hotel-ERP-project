@@ -6,22 +6,22 @@ This repository contains both the Spring Boot Backend API and the Vanilla JavaSc
 
 - **Java 17**
 - **Maven** (optional, uses `./mvnw` wrapper)
-- **PostgreSQL** (running on port 5432)
+- **Microsoft SQL Server** (running on port 1433)
 - **Python 3** (used to serve the frontend web application)
 
 ---
 
 ## 🏗️ 1. Database Setup
 
-The backend requires a local PostgreSQL database to be running.
+The backend requires a local Microsoft SQL Server database to be running.
 
-1. Ensure PostgreSQL is active on your machine.
+1. Ensure SQL Server is active on your machine (e.g., via Docker container or direct install).
 2. The `application.properties` specifies the following default configuration:
    - **Database Name:** `hotelerp`
-   - **Username:** `postgres`
-   - **Password:** `postgres`
-   - **Port:** `5432`
-3. Connect to your PostgreSQL instance and create the database:
+   - **Username:** `sa`
+   - **Password:** `YourStrong!Passw0rd`
+   - **Port:** `1433`
+3. Connect to your SQL Server instance and create the database:
    ```sql
    CREATE DATABASE hotelerp;
    ```

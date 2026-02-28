@@ -4,9 +4,9 @@
 
 ### 1. Database Schema
 
-We will create a strict SQL migration script (`V1__init_schema.sql`) for PostgreSQL/MySQL ensuring data integrity:
+We will create a strict SQL migration script (`V1__init_schema.sql`) for Microsoft SQL Server ensuring data integrity:
 
-- **`rooms` table**: `id`, `room_number` (unique), `room_type` (Enum), `capacity` (validation check), `base_price`, `status` (Enum).
+- **`rooms` table**: `id`, `room_number` (unique), `room_type` (Enum), `capacity` (validation check), `base_price`, `status` (Enum), `photo_url` (VARCHAR(MAX)).
 - **`bookings` table**: `id`, `room_id` (FK to rooms), `check_in_date`, `check_out_date`, `guest_count`, `total_price`.
 
 ### 2. Spring Boot Entity Classes
@@ -19,7 +19,7 @@ We will create a strict SQL migration script (`V1__init_schema.sql`) for Postgre
 
 ### 1. Data Transfer Objects (DTOs)
 
-- **RoomDTO**: To map out Room entity details safely.
+- **RoomDTO**: To map out Room entity details safely, including the `photoUrl`.
 - **BookingRequestDTO**: Contains `roomId`, `checkInDate`, `checkOutDate`, and `guestCount` for validation. Uses `@NotNull` and `@FutureOrPresent` annotations.
 - **RoomStatusResponse**: Simple projection mapping a RoomNumber to its CurrentStatus.
 
