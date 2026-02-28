@@ -13,5 +13,5 @@ public class RoomDTO {
     private Integer capacity;
     private BigDecimal basePrice;
     private RoomStatus status;
-    private String imageUrl;
+    private String photoUrl;
 }

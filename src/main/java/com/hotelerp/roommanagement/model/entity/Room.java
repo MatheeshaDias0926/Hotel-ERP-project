@@ -38,6 +38,6 @@ public class Room {
     @Column(nullable = false)
     private RoomStatus status;
 
-    @Column(name = "image_url")
-    private String imageUrl;
+    @Column(name = "photo_url", columnDefinition = "TEXT")
+    private String photoUrl;
 }

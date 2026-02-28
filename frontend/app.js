@@ -149,16 +149,13 @@ async function fetchRooms() {
           `;
       }
 
-      let imageHtml = '';
-      if(room.imageUrl) {
-          imageHtml = `<img src="${room.imageUrl}" alt="Room ${room.roomNumber}" class="room-image" />`;
-      } else {
-          imageHtml = `<img src="https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&q=80&w=1000" alt="Placeholder" class="room-image" />`;
-      }
+      const imgHtml = room.photoUrl 
+        ? `<div class="room-photo"><img src="${room.photoUrl}" alt="Room ${room.roomNumber}" /></div>` 
+        : '<div class="room-photo placeholder"><span>No Photo</span></div>';
 
       card.innerHTML = `
-                ${imageHtml}
-                <div class="room-header">
+                ${imgHtml}
+                <div class="room-header" style="margin-top: 16px;">
                     <span class="room-number">Room ${room.roomNumber}</span>
                     <span class="badge ${room.status}">${room.status}</span>
                 </div>
@@ -213,7 +210,7 @@ document
       capacity: parseInt(document.getElementById("new-capacity").value),
       basePrice: parseFloat(document.getElementById("new-basePrice").value),
       status: document.getElementById("new-status").value,
-      imageUrl: document.getElementById("new-imageUrl").value || null,
+      photoUrl: document.getElementById("new-photoUrl").value,
     };
 
     try {
@@ -244,7 +241,7 @@ function openEditModal(room) {
     document.getElementById("edit-capacity").value = room.capacity;
     document.getElementById("edit-basePrice").value = room.basePrice;
     document.getElementById("edit-status").value = room.status;
-    document.getElementById("edit-imageUrl").value = room.imageUrl || '';
+    document.getElementById("edit-photoUrl").value = room.photoUrl || "";
     document.getElementById("editRoomModal").classList.add("show");
 }
 
@@ -262,7 +259,7 @@ document.getElementById("edit-room-form").addEventListener("submit", async (e) =
         capacity: parseInt(document.getElementById("edit-capacity").value),
         basePrice: parseFloat(document.getElementById("edit-basePrice").value),
         status: document.getElementById("edit-status").value,
-        imageUrl: document.getElementById("edit-imageUrl").value || null,
+        photoUrl: document.getElementById("edit-photoUrl").value,
     };
 
     try {
@@ -322,37 +319,38 @@ document
 
       suitableRooms.forEach((room) => {
         const item = document.createElement("div");
-        item.className = "search-result-card";
+        item.className = "booking-result-card";
         
-        const thumbUrl = room.imageUrl || "https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&q=80&w=800";
-        
+        const imgDisplay = room.photoUrl 
+            ? `<img src="${room.photoUrl}" alt="Room ${room.roomNumber}" />` 
+            : `<span style="font-size: 0.9rem; color:var(--text-muted)">No Photo</span>`;
+            
         item.innerHTML = `
-                <img src="${thumbUrl}" alt="Room ${room.roomNumber}" class="search-result-image" />
-                <div class="search-result-content">
-                    <div class="search-result-header">
-                        <div>
-                            <div class="search-result-title">Room ${room.roomNumber} - ${room.roomType}</div>
-                            <div style="color: var(--text-muted); font-size:0.9rem; margin-bottom: 12px;">
-                                🛏️ Sleeps up to ${room.capacity}
-                            </div>
-                            <ul style="color: var(--text-muted); font-size:0.875rem; margin-left:16px; line-height:1.6;">
-                                <li>Free High-Speed WiFi</li>
-                                <li>Air Conditioning</li>
-                                <li>En-suite Bathroom</li>
-                            </ul>
-                        </div>
-                        <div class="search-result-price-area">
-                            <span style="font-size:0.8rem; color:var(--text-muted);">per night</span><br/>
-                            <span class="search-result-price">$${room.basePrice.toFixed(2)}</span>
-                            <div style="margin-top: 16px;">
-                                <button class="btn btn-primary full-width" onclick="prepareBooking('${encodeURIComponent(JSON.stringify(room))}', '${checkIn}', '${checkOut}', ${guests})">
-                                    Reserve
-                                </button>
-                            </div>
-                        </div>
+            <div class="booking-result-img">
+                ${imgDisplay}
+            </div>
+            <div class="booking-result-content">
+                <div class="booking-result-header">
+                    <div>
+                        <div class="booking-result-title">Room ${room.roomNumber}</div>
+                        <span class="badge type" style="margin-top:8px; display:inline-block;">${room.roomType}</span>
                     </div>
                 </div>
-            `;
+                <div style="flex:1; color: var(--text-muted); font-size: 0.95rem; margin-top: 16px; line-height: 1.6;">
+                    <div>✓ Capacity for ${room.capacity} Guests</div>
+                    <div>✓ Free Cancellation available globally</div>
+                    <div>✓ Instant Confirmation upon reservation</div>
+                    <div style="color: #10b981; font-weight: 500; margin-top: 4px;">Only a few rooms left on your dates!</div>
+                </div>
+            </div>
+            <div class="booking-result-price-area">
+                <div>
+                  <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;">Price for 1 night</div>
+                  <div class="booking-result-price">$${room.basePrice.toFixed(2)}</div>
+                </div>
+                <button class="btn btn-primary" style="width: 100%; padding: 12px 0;" onclick='previewBooking(${JSON.stringify(room).replace(/'/g, "&#39;")}, "${checkIn}", "${checkOut}", ${guests})'>Reserve Now</button>
+            </div>
+        `;
         listContainer.appendChild(item);
       });
     } catch (error) {
@@ -360,74 +358,85 @@ document
     }
   });
 
-let pendingBooking = null;
+let currentBookingPayload = null;
 
-function prepareBooking(roomStr, checkIn, checkOut, guests) {
-    const room = JSON.parse(decodeURIComponent(roomStr));
-    pendingBooking = { roomId: room.id, checkIn, checkOut, guests };
+function previewBooking(room, checkIn, checkOut, guests) {
+    currentBookingPayload = {
+        roomId: room.id,
+        checkInDate: checkIn,
+        checkOutDate: checkOut,
+        guestCount: parseInt(guests)
+    };
     
-    const start = new Date(checkIn);
-    const end = new Date(checkOut);
-    const nights = Math.ceil(Math.abs(end.getTime() - start.getTime()) / (1000 * 3600 * 24));
+    const datesText = `${checkIn} to ${checkOut}`;
     
-    const imageHtml = room.imageUrl 
-        ? `<img src="${room.imageUrl}" class="confirm-preview-image" />`
-        : `<img src="https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&q=80&w=1000" class="confirm-preview-image" />`;
+    const imgHtml = room.photoUrl 
+        ? `<img src="${room.photoUrl}" />`
+        : `<div style="background:#f1f5f9; width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#94a3b8; font-size: 1.2rem;">No Photo Available</div>`;
 
-    document.getElementById("confirm-booking-content").innerHTML = `
-        ${imageHtml}
-        <h3>Room ${room.roomNumber} - <span class="badge type">${room.roomType}</span></h3>
-        <p style="margin: 8px 0; color: var(--text-muted);">Capacity: ${room.capacity} Guests</p>
-        <div style="background: var(--bg-color); padding: 16px; border-radius: 8px; margin-top: 16px;">
-            <p style="margin-bottom: 4px;"><strong>Check-In:</strong> ${checkIn}</p>
-            <p style="margin-bottom: 4px;"><strong>Check-Out:</strong> ${checkOut}</p>
-            <p style="margin-bottom: 4px;"><strong>Guests:</strong> ${guests}</p>
-            <p style="margin-bottom: 4px;"><strong>Stay:</strong> ${nights} Night(s)</p>
-            <hr style="margin: 12px 0; border: none; border-top: 1px solid var(--border-color);"/>
-            <p style="font-size:1.2rem;"><strong>Estimated Total:</strong> ~$${(room.basePrice * nights).toFixed(2)}</p>
-            <p style="font-size:0.8rem; color: var(--text-muted);">(Note: Final price applies any weekend surcharges)</p>
+    document.getElementById("booking-preview-content").innerHTML = `
+        <div class="booking-preview-hero">
+            <span class="close-btn" onclick="closeConfirmBookingModal()" style="position:absolute; top:16px; right:16px; z-index: 10; background:rgba(255,255,255,0.9); border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-weight:bold; box-shadow:0 2px 4px rgba(0,0,0,0.2);">&times;</span>
+            ${imgHtml}
+        </div>
+        <div class="booking-preview-details">
+            <h2 style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+              Room ${room.roomNumber} 
+              <span class="badge type">${room.roomType}</span>
+            </h2>
+            <div style="margin-bottom:24px; color:var(--text-muted); font-size:1rem; line-height:1.5;">
+                <strong>Dates:</strong> ${datesText}<br/>
+                <strong>Guests:</strong> ${guests}
+            </div>
+            
+            <div style="background: var(--bg-color); padding:16px; border-radius:8px; margin-bottom: 24px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                    <span>Base Rate</span>
+                    <span>$${room.basePrice.toFixed(2)} / night</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-weight:bold; color:var(--text-main); border-top:1px solid rgba(0,0,0,0.1); padding-top:12px; margin-top:12px;">
+                    <span>Estimated Total</span>
+                    <span>Calculated at checkout</span>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary full-width" onclick="submitBooking()" style="height: 50px; font-size: 1.1rem;">Confirm Reservation</button>
         </div>
     `;
     
     document.getElementById("confirmBookingModal").classList.add("show");
 }
 
-function closeConfirmModal() {
+function closeConfirmBookingModal() {
     document.getElementById("confirmBookingModal").classList.remove("show");
-    pendingBooking = null;
+    currentBookingPayload = null;
 }
 
-document.getElementById("confirm-booking-btn").addEventListener("click", async () => {
-    if(!pendingBooking) return;
-    
-    const payload = {
-        roomId: pendingBooking.roomId,
-        checkInDate: pendingBooking.checkIn,
-        checkOutDate: pendingBooking.checkOut,
-        guestCount: parseInt(pendingBooking.guests),
-    };
+async function submitBooking() {
+  if(!currentBookingPayload) return;
+  const payload = currentBookingPayload;
 
-    try {
-        const response = await fetch(`${API_BASE}/bookings`, {
-            method: "POST",
-            headers: getHeaders(),
-            body: JSON.stringify(payload),
-        });
+  try {
+    const response = await fetch(`${API_BASE}/bookings`, {
+      method: "POST",
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
 
-        if (response.ok) {
-            const data = await response.json();
-            showToast(`Booking Confirmed! Final Total: $${data.totalPrice.toFixed(2)}`);
-            document.getElementById("available-rooms").style.display = "none";
-            document.getElementById("availability-form").reset();
-            closeConfirmModal();
-        } else {
-            const error = await response.json();
-            showToast(error.error || "Failed to book room", "error");
-        }
-    } catch (error) {
-        showToast("Connection failed", "error");
+    if (response.ok) {
+      const data = await response.json();
+      showToast(`Booking Created! Total: $${data.totalPrice.toFixed(2)}`);
+      closeConfirmBookingModal();
+      document.getElementById("available-rooms").style.display = "none";
+      document.getElementById("availability-form").reset();
+    } else {
+      const error = await response.json();
+      showToast(error.error || "Failed to book room", "error");
     }
-});
+  } catch (error) {
+    showToast("Connection failed", "error");
+  }
+}
 
 // --- Analytics Logic ---
 async function fetchAnalytics() {
@@ -441,7 +450,8 @@ async function fetchAnalytics() {
     occData.topBooked.forEach((item) => {
       const room = item[0];
       const count = item[1];
-      topList.innerHTML += `<li><span>Room ${room.roomNumber} (${room.roomType})</span> <strong>${count} bookings</strong></li>`;
+      const thumb = room.photoUrl ? `<img src="${room.photoUrl}" class="analytic-thumb" />` : `<div class="analytic-thumb placeholder" style="font-size:10px;"></div>`;
+      topList.innerHTML += `<li><div style="display:flex; align-items:center; gap:8px;">${thumb} <span>Room ${room.roomNumber} (${room.roomType})</span></div> <strong>${count} bookings</strong></li>`;
     });
 
     const leastList = document.getElementById("least-booked-list");
@@ -449,7 +459,8 @@ async function fetchAnalytics() {
     occData.leastBooked.forEach((item) => {
       const room = item[0];
       const count = item[1];
-      leastList.innerHTML += `<li><span>Room ${room.roomNumber} (${room.roomType})</span> <strong>${count} bookings</strong></li>`;
+      const thumb = room.photoUrl ? `<img src="${room.photoUrl}" class="analytic-thumb" />` : `<div class="analytic-thumb placeholder" style="font-size:10px;"></div>`;
+      leastList.innerHTML += `<li><div style="display:flex; align-items:center; gap:8px;">${thumb} <span>Room ${room.roomNumber} (${room.roomType})</span></div> <strong>${count} bookings</strong></li>`;
     });
 
     // Fetch Status Summary

@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS rooms (
     capacity INT NOT NULL CHECK (capacity >= 1),
     base_price NUMERIC(15, 2) NOT NULL,
     status VARCHAR(50) NOT NULL,
-    image_url VARCHAR(1000)
+    photo_url TEXT
 );
 
 CREATE TABLE IF NOT EXISTS bookings (

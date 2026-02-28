@@ -51,7 +51,7 @@ public class RoomController {
         room.setCapacity(roomDetails.getCapacity());
         room.setBasePrice(roomDetails.getBasePrice());
         room.setStatus(roomDetails.getStatus());
-        room.setImageUrl(roomDetails.getImageUrl());
+        room.setPhotoUrl(roomDetails.getPhotoUrl());
         return mapToRoomDTO(roomRepository.save(room));
     }
 
@@ -113,7 +113,7 @@ public class RoomController {
         dto.setCapacity(room.getCapacity());
         dto.setBasePrice(room.getBasePrice());
         dto.setStatus(room.getStatus());
-        dto.setImageUrl(room.getImageUrl());
+        dto.setPhotoUrl(room.getPhotoUrl());
         return dto;
     }
 }
